@@ -1,0 +1,224 @@
+\chapter{Metodologia}\label{chap:metodologia}
+
+Este capítulo apresenta os procedimentos metodológicos adotados na pesquisa. A
+abordagem caracterizou-se como exploratória e experimental, centrada na
+modelagem computacional, no desenvolvimento algorítmico e na simulação
+empírica. A execução dividiu-se em quatro etapas: modelagem do ambiente de
+jogo, desenvolvimento do algoritmo de busca adversarial, implementação
+tecnológica e delineamento dos experimentos.
+
+% ----------------------------------------------------------------
+\section{Modelagem do Ambiente de Jogo}\label{sec:modelagem}
+% ----------------------------------------------------------------
+
+A primeira etapa consistiu na transposição das regras matemáticas do Jogo de
+Coloração Harmônica para estruturas de dados computacionais. O ambiente foi
+modelado como um sistema de transição de estados, em que um estado contém:
+
+\begin{itemize}[label=\tiny$\bullet$]
+    \item A topologia estática do grafo ($P_n$ ou $C_n$), parametrizada pelo
+          número de vértices~$n$;
+
+    \item O mapeamento atual de cores atribuídas aos vértices (coloração
+          parcial);
+
+    \item O rastreamento dos pares de cores já utilizados nas arestas
+          consolidadas.
+\end{itemize}
+
+A geração dos grafos seguiu parametrização determinística controlada por um
+único parâmetro: o número de vértices~$n$. Para cada valor de~$n$ foram
+instanciados tanto o caminho $P_n$ quanto o ciclo $C_n$, permitindo comparação
+direta entre as duas topologias sob as mesmas condições.
+
+Para garantir a validade harmônica a cada turno, a transição de estados
+implementa um validador de movimentos que bloqueia jogadas ilegais. Esse
+validador verifica duas condições antes de permitir a alocação de uma cor a um
+vértice~$v$: (1) a cor não pode estar presente na vizinhança de distância até
+raio~2 de~$v$; e (2) a nova aresta colorida não pode gerar um par de cores
+idêntico a qualquer par previamente existente no grafo.
+
+Duas decisões de representação merecem registro, por serem determinantes para
+o desempenho. A vizinhança de raio~2 de cada vértice é pré-computada uma única
+vez na construção do estado, já que o grafo é estático; e as transições são
+aplicadas \emph{no próprio objeto}, por operações de aplicar e desfazer
+(\textit{make/unmake move}), em vez de produzir uma cópia do grafo a cada nó da
+árvore --- cópia que seria inviável diante das centenas de milhões de estados
+visitados.
+
+\subsection{Condições de término}\label{sec:termino}
+
+A partida encerra-se em duas situações: quando todos os vértices estão
+coloridos, caracterizando vitória de Alice; ou quando algum vértice não
+colorido deixa de admitir qualquer cor legal, caracterizando vitória de Bob.
+
+A segunda condição apoia-se em uma propriedade de monotonicidade das restrições
+do jogo: colorir um vértice apenas \emph{remove} opções dos demais, jamais as
+restaura. Em consequência, assim que um vértice deixa de ser colorível, ele
+permanecerá assim até o final da partida, e o desfecho já está determinado em
+favor de Bob. Isso permite interromper a exploração bem antes de alcançar um
+estado sem jogadas disponíveis, e constitui a poda mais efetiva do algoritmo.
+
+% ----------------------------------------------------------------
+\section{Desenvolvimento Algorítmico e Busca Adversarial}\label{sec:busca-adversarial}
+% ----------------------------------------------------------------
+
+A tomada de decisão dos agentes simulados (Alice, a construtora; e Bob, o
+adversário) fundamenta-se no algoritmo Minimax com poda Alfa-Beta. Alice atua
+como jogadora de maximização, buscando a coloração total do grafo, enquanto Bob
+atua como jogador de minimização, buscando forçar um estado sem movimentos
+válidos.
+
+Como o desfecho do jogo é binário --- Alice vence ou não vence --- o valor
+propagado pela árvore é booleano. Nesse domínio a poda Alfa-Beta assume forma
+particularmente simples: a exploração de um nó é interrompida assim que se
+encontra um filho favorável ao jogador da vez. Decorre daí uma propriedade
+relevante: como a janela inicial $(\textsc{falso}, \textsc{verdadeiro})$ é
+total e o domínio possui apenas dois valores, a janela nunca se estreita antes
+do corte, de modo que todo valor devolvido é exato e pode ser armazenado com
+segurança para reaproveitamento.
+
+A determinação de $\chi_{hg}$ procede por varredura crescente: testa-se
+$k = 1, 2, 3, \ldots$ e interrompe-se no primeiro valor para o qual Alice
+possui estratégia vencedora. Como $\chi_{hg}(G)$ é por definição o menor $k$
+nessas condições e todos os valores inferiores são testados, o primeiro acerto
+é necessariamente o mínimo procurado. Cabe destacar que essa conclusão
+\emph{não} depende de o jogo ser monótono em $k$ --- propriedade que não está
+demonstrada para o JCH e que seria necessária caso se empregasse busca binária
+sobre $k$.
+
+\subsection{Técnicas de redução do espaço de busca}\label{sec:reducoes}
+
+A busca exaustiva sobre a árvore de estados é inviável sem redução prévia do
+espaço explorado. Foram empregadas quatro técnicas, todas \emph{exatas}, isto
+é, que eliminam trabalho redundante ou equivalente sem alterar o valor do jogo.
+
+\textbf{Simetria de cores.} Duas cores que ainda não foram utilizadas em
+nenhum vértice são indistinguíveis: permutar seus rótulos leva o estado nele
+mesmo, de modo que as jogadas correspondentes originam subárvores isomorfas.
+Basta, portanto, considerar as cores já utilizadas acrescidas de \emph{uma}
+cor nova. Como consequência imediata, a primeira jogada de Alice emprega
+necessariamente a cor~1, e a primeira jogada de Bob emprega no máximo a cor~2;
+a redução, contudo, vale em toda a profundidade da árvore, e não apenas nas
+jogadas iniciais.
+
+\textbf{Tabela de transposição.} Sequências distintas de jogadas conduzem
+frequentemente ao mesmo estado, pois a ordem em que os vértices são coloridos
+não afeta a coloração resultante. Uma tabela indexada pelo estado canônico e
+pelo jogador da vez armazena os valores já calculados. Essa estrutura responde
+por mais da metade dos nós visitados nas instâncias maiores, e é também o
+principal consumidor de memória do programa.
+
+\textbf{Normalização de cores.} Colorações que diferem apenas pelos rótulos
+das cores descrevem a mesma posição de jogo e devem compartilhar o mesmo
+registro de memória. Como as cores são introduzidas em ordem crescente no
+\emph{tempo}, e não em ordem de índice de vértice, essa equivalência não é
+automática e exige renomeação explícita antes da consulta à tabela.
+
+\textbf{Poda da primeira jogada por órbita.} Com o tabuleiro vazio, jogar em um
+vértice $v$ ou na imagem de $v$ por um automorfismo do grafo conduz a posições
+isomorfas. Basta, portanto, analisar um representante de cada órbita do grupo
+de automorfismos: em $P_n$, do primeiro vértice até o central, pois a reflexão
+emparelha $v_i$ com $v_{n+1-i}$; em $C_n$, um único vértice, pois o grupo
+diedral é transitivo.
+
+Uma quinta técnica --- a canonização de \emph{todo} estado pelos automorfismos
+do grafo, e não apenas da jogada inicial --- foi implementada e avaliada, mas
+constitui uma troca entre memória e tempo, e não uma otimização. Sua avaliação
+encontra-se na Seção~\ref{sec:avaliacao-tecnicas}.
+
+\subsection{Sobre a avaliação heurística}\label{sec:heuristica}
+
+O planejamento inicial desta pesquisa previa limitar a profundidade da
+exploração na árvore Minimax e avaliar os nós folha resultantes por meio de uma
+função heurística, que quantificaria o grau de restrição do grafo estimando o
+``grau de perigo'' de esgotamento de cores.
+
+Essa estratégia foi reavaliada e não adotada. A razão é que ela é incompatível
+com o objetivo geral do trabalho: uma busca truncada em profundidade substitui
+o desfecho real do jogo por uma estimativa nas folhas, e devolve, portanto,
+aproximações --- e não os valores exatos de $\chi_{hg}$ que se pretendia
+determinar. Optou-se por preservar a exatidão do resultado, ainda que ao custo
+de restringir o alcance em $n$.
+
+A métrica heurística concebida foi implementada e permanece disponível, porém
+empregada apenas como critério de ordenação de jogadas, papel em que não altera
+o resultado da busca. Sua avaliação experimental consta da
+Seção~\ref{sec:avaliacao-tecnicas}.
+
+% ----------------------------------------------------------------
+\section{Implementação Computacional}\label{sec:implementacao}
+% ----------------------------------------------------------------
+
+Todo o ecossistema do jogo, bem como os algoritmos de busca e análise, foi
+implementado na linguagem Python. A escolha justifica-se pela vasta adoção na
+comunidade acadêmica e pelo suporte a bibliotecas para manipulação de
+estruturas matemáticas.
+
+Para a representação topológica, manipulação e visualização dos grafos $P_n$ e
+$C_n$ empregou-se a biblioteca \textit{NetworkX}, que fornece as estruturas de
+adjacência necessárias às travessias de validação de distância exigidas pelo
+validador de movimentos. O código-fonte do resolvedor encontra-se no
+Apêndice~\ref{ap:jch}.
+
+\subsection{Verificação de corretude}\label{sec:corretude}
+
+Dado que as técnicas da Seção~\ref{sec:reducoes} alteram substancialmente a
+árvore explorada, adotou-se a estratégia de \emph{dupla implementação
+independente} para verificar que nenhuma delas modifica o valor do jogo.
+
+Além do resolvedor otimizado, foi escrito um segundo programa derivado
+diretamente do enunciado das regras, sem memoização, sem redução de simetria e
+sem poda, que reavalia as condições (a) e (b) a cada chamada. Os dois programas
+foram confrontados em todas as instâncias ao alcance do segundo, e concordaram
+em todas elas.
+
+A verificação foi complementada por outros quatro critérios: a conferência do
+validador harmônico contra os exemplos construídos manualmente no
+Capítulo~\ref{cap:introducao}; a confirmação de que ligar ou desligar cada
+técnica de redução, em todas as combinações, não altera nenhum valor obtido; a
+checagem de que uma partida disputada com jogo ótimo e $k = \chi_{hg}$ termina
+em coloração que um validador independente confirma ser harmônica; e a
+verificação empírica da monotonicidade em $k$ --- propriedade não utilizada no
+cálculo, mas cuja eventual falha indicaria erro na modelagem.
+
+% ----------------------------------------------------------------
+\section{Delineamento dos Experimentos e Avaliação}\label{sec:experimentos-metodologia}
+% ----------------------------------------------------------------
+
+A validação da pesquisa deu-se por baterias de testes empíricos. O foco foi
+determinar, para cada valor de~$n$, o menor número de cores~$k$ para o qual
+Alice possui estratégia vencedora --- ou seja, os valores exatos de
+$\chi_{hg}(P_n)$ e $\chi_{hg}(C_n)$ --- e avaliar como esse parâmetro evolui em
+função de~$n$.
+
+Os experimentos variaram sistematicamente as seguintes dimensões:
+
+\begin{enumerate}
+    \item \textbf{Crescimento de $n$ em caminhos ($P_n$):} aumentando
+    iterativamente o número de vértices e registrando o valor exato de
+    $\chi_{hg}(P_n)$ obtido pela busca.
+
+    \item \textbf{Crescimento de $n$ em ciclos ($C_n$):} procedimento análogo
+    aplicado à topologia cíclica, permitindo comparar os resultados com os
+    obtidos para $P_n$.
+
+    \item \textbf{Avaliação isolada de cada técnica de redução:} executando
+    cada instância com a técnica ativada e desativada, mantidas as demais, para
+    quantificar sua contribuição individual.
+\end{enumerate}
+
+Para cada instância foram registradas métricas de desempenho computacional:
+número de nós expandidos na árvore de busca, número de podas efetuadas,
+número de acertos na tabela de transposição, consumo de memória e tempo de
+execução. Os dados coletados permitiram: (i) determinar os valores exatos de
+$\chi_{hg}$ para as instâncias testadas; (ii) compará-los com os limites
+teóricos da Equação~\ref{eq:bounds-fund}; e (iii) investigar o comportamento
+assintótico do parâmetro, possibilitando a formulação de conjecturas para
+valores gerais de~$n$.
+
+Complementarmente, computou-se o número cromático harmônico \emph{estático}
+$\chi_h$ das mesmas instâncias, por busca com retrocesso, de modo a quantificar
+a diferença entre o problema estático e sua variante adversarial --- comparação
+prevista na cadeia $\chi(G) \leq \chi_h(G) \leq \chi_{hg}(G)$ apresentada no
+Capítulo~\ref{cap:introducao}.

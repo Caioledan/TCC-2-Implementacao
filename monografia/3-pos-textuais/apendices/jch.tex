@@ -1,0 +1,126 @@
+\apendice{Trechos do Código-Fonte do Resolvedor}
+\label{ap:jch}
+
+Este apêndice reproduz os três trechos do resolvedor que sustentam as
+afirmações do Capítulo~\ref{chap:metodologia}: o validador de movimentos,
+que materializa as regras do jogo; a redução de simetria de cores, que
+viabiliza a busca; e o núcleo da busca adversarial. O código completo,
+incluindo a suíte de verificação e os programas de experimentação,
+encontra-se disponível em repositório público.
+
+Os vértices são representados pelos índices $0$ a $n-1$, e o valor $0$ no
+vetor de cores indica vértice ainda não colorido.
+
+\begin{lstlisting}[language=Python,caption={Validador de movimentos: as restrições (a) de distância 2 e (b) de unicidade de pares de cores},label={lst:cores-legais}]
+def cores_legais(self, v: int, todas: bool = False) -> list[int]:
+    cores = self.cores
+
+    # Regra (a): mascara de bits com as cores presentes ate distancia 2.
+    # O bit 0 corresponde a SEM_COR e nunca e consultado (c comeca em 1).
+    proibidas = 0
+    for u in self.n2[v]:
+        proibidas |= 1 << cores[u]
+
+    pares = self.pares
+    vizinhos = [cores[u] for u in self.adj[v] if cores[u] != SEM_COR]
+
+    legais = []
+    for c in self.candidatas(todas):
+        if proibidas >> c & 1:
+            continue
+        for cu in vizinhos:                      # regra (b)
+            if ((c, cu) if c < cu else (cu, c)) in pares:
+                break
+        else:
+            legais.append(c)
+    return legais
+\end{lstlisting}
+
+A máscara de bits \texttt{proibidas} acumula, em uma única palavra, as
+cores presentes na vizinhança de raio 2 do vértice, o que torna o teste da
+regra (a) uma operação de bit. O laço seguinte aplica a regra (b),
+verificando se alguma das arestas criadas pela jogada repetiria um par de
+cores já consumido.
+
+\begin{lstlisting}[language=Python,caption={Redução de simetria de cores: consideram-se as cores já usadas mais uma única cor nova},label={lst:candidatas}]
+def candidatas(self, todas: bool = False) -> list[int]:
+    if todas:
+        return list(range(1, self.k + 1))
+    contagem = self.contagem
+    candidatas = []
+    nova = False
+    for c in range(1, self.k + 1):
+        if contagem[c]:
+            candidatas.append(c)
+        elif not nova:
+            candidatas.append(c)
+            nova = True
+    return candidatas
+\end{lstlisting}
+
+Com o tabuleiro vazio o vetor \texttt{contagem} é nulo, de modo que o laço
+seleciona apenas a cor~1; após a primeira jogada, apenas as cores 1 e~2. A
+restrição vale, contudo, em toda a profundidade da árvore, e não somente
+nas jogadas iniciais.
+
+\begin{lstlisting}[language=Python,caption={Núcleo da busca: Minimax com poda Alfa-Beta e tabela de transposição},label={lst:alfabeta}]
+def _alfa_beta(est: EstadoJCH, jogador: int, alfa: bool, beta: bool,
+               ctx: Contexto) -> bool:
+
+    if est.completo():
+        return True
+
+    chave = None
+    if ctx.usar_memo and est.n - est.qtd_coloridos >= ctx.margem_memo:
+        chave = est.chave(jogador)
+        guardado = ctx.memo.get(chave)
+        if guardado is not None:
+            return guardado
+
+    jogadas, bloqueado = est.jogadas_ou_bloqueio()
+    if bloqueado >= 0 or not jogadas:
+        if chave is not None:
+            ctx.memo[chave] = False
+        return False
+
+    if ctx.reps_raiz is not None and est.qtd_coloridos == 0:
+        jogadas = [(v, c) for (v, c) in jogadas if v in ctx.reps_raiz]
+
+    if ctx.ordenar and len(jogadas) > 1:
+        jogadas = _ordenar_jogadas(est, jogador, jogadas)
+    if jogador == ALICE:
+        valor = False
+        for (v, c) in jogadas:
+            registro = est.aplicar(v, c)
+            filho = _alfa_beta(est, BOB, alfa, beta, ctx)
+            est.desfazer(v, registro)
+            if filho:
+                valor = True
+            if valor > alfa:
+                alfa = valor
+            if alfa >= beta:          # poda beta
+                break
+    else:
+        valor = True
+        for (v, c) in jogadas:
+            registro = est.aplicar(v, c)
+            filho = _alfa_beta(est, ALICE, alfa, beta, ctx)
+            est.desfazer(v, registro)
+            if not filho:
+                valor = False
+            if valor < beta:
+                beta = valor
+            if beta <= alfa:          # poda alfa
+                break
+
+    if chave is not None:
+        ctx.memo[chave] = valor
+    return valor
+\end{lstlisting}
+
+Por legibilidade, foram omitidos deste trecho os contadores de métricas de
+desempenho e o ramo opcional da heurística \textit{killer move}, avaliada
+na Seção~\ref{sec:avaliacao-tecnicas}. A consulta à tabela de transposição
+antecede deliberadamente a detecção de bloqueio e a geração de jogadas,
+pois ambas exigem calcular as cores legais de todos os vértices não
+coloridos --- trabalho que um acerto de memória dispensa integralmente.

@@ -1,0 +1,111 @@
+\chapter{Conclusões e Trabalhos Futuros}\label{chap:conclusoes-e-trabalhos-futuros}
+
+Este trabalho investigou computacionalmente o Jogo de Coloração Harmônica
+aplicado às classes de caminhos e ciclos, com o objetivo de determinar os
+valores exatos do número cromático harmônico do jogo $\chi_{hg}$ --- parâmetro
+cujos valores exatos, embora delimitados por cotas inferior e superior na
+literatura, permaneciam em aberto~\cite{sales2024}.
+
+% ----------------------------------------------------------------
+\section{Síntese das Contribuições}\label{sec:sintese}
+% ----------------------------------------------------------------
+
+As contribuições obtidas podem ser organizadas em quatro grupos.
+
+\textbf{Valores exatos.} Foram determinados $\chi_{hg}(P_n)$ para
+$1 \leq n \leq 16$ e $\chi_{hg}(C_n)$ para $3 \leq n \leq 17$, por busca
+exaustiva sem corte de profundidade nem avaliação heurística. Todos os valores
+respeitam as cotas da Equação~\ref{eq:bounds-fund}, e três deles reproduzem
+exemplos construídos manualmente no Capítulo~\ref{cap:introducao}, entre eles a
+vitória de Bob em $C_{10}$ com cinco cores.
+
+\textbf{Separação assintótica entre o problema estático e o jogo.} Calculou-se
+também o número cromático harmônico estático das mesmas instâncias,
+permitindo quantificar o custo da dinâmica adversarial. O resultado é que a
+introdução do adversário não acrescenta um número constante de cores: ela
+altera a ordem de crescimento do parâmetro, de $\Theta(\sqrt{n})$ para
+$\Theta(n)$. A razão $\chi_{hg}/\chi_h$ é, portanto, ilimitada
+(Equação~\ref{eq:separacao}). Esta conclusão não depende de conjectura: decorre
+do limite de contagem que rege $\chi_h$ combinado às cotas já demonstradas por
+\citeonline{sales2024} para $\chi_{hg}$.
+
+\textbf{Conjecturas em forma fechada.} Os valores obtidos para ciclos ajustam-se
+a $\chi_{hg}(C_n) = \lfloor 2n/5 \rfloor + 3$ em quatorze pontos consecutivos,
+três dos quais calculados após a formulação da conjectura. A inclinação $2/5$
+daí decorrente supera a inclinação $1/3$ da cota inferior conhecida, o que
+indica que essa cota \emph{não é assintoticamente justa} e que a folga entre
+ela e o valor verdadeiro cresce com $n$. Para caminhos, propõe-se
+$\chi_{hg}(P_n) = \lfloor (n+10)/3 \rfloor$, com confiança menor, pelas razões
+discutidas na Seção~\ref{sec:conjecturas}.
+
+\textbf{Avaliação empírica de técnicas de busca.} Cada técnica de redução foi
+medida isoladamente. Além das que se mostraram essenciais --- simetria de
+cores, tabela de transposição e poda da primeira jogada por órbita --- três
+técnicas usuais em busca adversarial revelaram-se \emph{prejudiciais} neste
+problema: a ordenação heurística de jogadas, a heurística \textit{killer move}
+e a paralelização por decomposição de subárvores. Em todos os três casos a
+causa é a mesma: a tabela de transposição já captura as transposições de forma
+muito eficiente, e qualquer técnica que altere a ordem de visitação ou que
+fragmente a memória entre unidades de execução reduz a taxa de acertos mais do
+que compensa.
+
+% ----------------------------------------------------------------
+\section{Limitações}\label{sec:limitacoes}
+% ----------------------------------------------------------------
+
+A principal limitação é o alcance em $n$. A busca é exaustiva por decisão de
+projeto, de modo que o custo cresce exponencialmente e o recurso limitante
+é a memória ocupada pela tabela de transposição --- cerca de 22 bytes por nó
+expandido, o que projeta aproximadamente 48~GB para $P_{17}$ e 340~GB para
+$P_{18}$.
+
+Decorre daí uma segunda limitação. No intervalo acessível, a cota inferior da
+Equação~\ref{eq:bounds-fund} é pouco informativa: o termo
+$4\lfloor n/12 \rfloor$ permanece nulo até $n = 11$. A comparação entre valores
+medidos e cotas teóricas é, portanto, mais rica em termos de taxa de
+crescimento do que de folga absoluta.
+
+Cabe por fim registrar um desvio deliberado em relação ao planejado na
+Seção~\ref{sec:busca-adversarial}. O projeto previa limitar a profundidade da
+árvore Minimax e avaliar os nós folha por uma função heurística. Essa
+estratégia não foi adotada porque é incompatível com o objetivo geral do
+trabalho: uma busca truncada devolve estimativas, não os valores exatos que se
+pretendia determinar. A métrica heurística concebida permanece implementada e
+disponível, mas é empregada apenas como critério de ordenação --- e, como
+documentado na Seção~\ref{sec:avaliacao-tecnicas}, mesmo nesse papel ela não se
+mostrou vantajosa. A constatação de que a poda heurística não serve ao objetivo
+deste problema é, em si, um resultado do trabalho.
+
+% ----------------------------------------------------------------
+\section{Trabalhos Futuros}\label{sec:trabalhos-futuros}
+% ----------------------------------------------------------------
+
+\textbf{Demonstração das conjecturas.} Com quatorze pontos consecutivos
+sustentando a Equação~\ref{eq:conjectura-ciclos}, a questão mais promissora
+deixa de ser a obtenção de novos valores e passa a ser a demonstração da
+fórmula. A estrutura regular observada --- grupos de valor constante alternando
+tamanhos três e dois --- sugere a existência de estratégias periódicas para
+ambos os jogadores, possivelmente descritíveis por construção explícita.
+
+\textbf{Estreitamento da cota inferior.} Os dados indicam que a cota de
+\citeonline{sales2024} cresce mais lentamente que o valor verdadeiro em ciclos.
+Melhorá-la de $n/3$ para $2n/5$ seria uma contribuição teórica direta,
+possivelmente obtenível pelo refinamento da estratégia de Bob que origina a
+cota atual.
+
+\textbf{Extensão a outras classes.} O resolvedor desenvolvido não depende da
+topologia: opera sobre qualquer grafo, sendo específicas de $P_n$ e $C_n$
+apenas as rotinas de automorfismo. Estrelas, estudadas por
+\citeonline{sales2024}, oferecem base de comparação imediata; caterpillars e
+cacti são as generalizações naturais de caminhos e ciclos.
+
+\textbf{Ampliação do alcance computacional.} Caso se opte por prosseguir na
+determinação de valores, três medidas ampliariam o alcance sem alterar a
+natureza exata da busca: substituir a tabela de transposição por uma estrutura
+de tamanho fixo com chaves empacotadas, o que reduziria o consumo por registro
+e eliminaria a possibilidade de esgotamento de memória; adotar um interpretador
+com compilação em tempo de execução; e, para ganhos mais expressivos,
+reimplementar o núcleo em linguagem compilada com tabela compartilhada entre
+threads --- arquitetura na qual a paralelização deixaria de competir com a
+memoização, superando a limitação identificada na
+Seção~\ref{sec:avaliacao-tecnicas}.

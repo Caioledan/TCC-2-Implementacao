@@ -1,0 +1,81 @@
+% =====================================================================
+%  SUBSTITUIÇÃO PARCIAL DO CAPÍTULO 1 (1-introducao.tex)
+%
+%  NÃO é o capítulo inteiro. Substitua APENAS os dois últimos parágrafos
+%  ativos do arquivo original, que hoje começam em:
+%
+%     "Neste trabalho, visa-se computar os valores exatos ..."   (linha ~434)
+%
+%  e terminam em:
+%
+%     "... o planejamento tecnológico e o cronograma da pesquisa."  (linha ~452)
+%
+%  Tudo o que vem antes (contextualização, regras do JCH, notação A(v,c) /
+%  B(v,c), exemplo em P_4 com as figuras TikZ e o parágrafo de complexidade
+%  com a Equação eq:bounds-path-cycle) permanece inalterado.
+% =====================================================================
+
+Neste trabalho, os valores exatos do número cromático harmônico do jogo foram
+computados para as classes de grafos de \textbf{caminhos} ($P_n$) e
+\textbf{ciclos} ($C_n$) --- ou seja, o menor $k$ para o qual Alice possui uma
+estratégia vencedora nessas classes --- por meio da implementação e análise do
+algoritmo \textbf{Minimax com poda Alfa-Beta}~\cite{russell2010}. A busca
+adversarial simula jogadas ótimas tanto para Alice quanto para Bob, permitindo
+decidir com exatidão, para cada par $(G, k)$, qual dos dois jogadores vence.
+
+As contribuições do trabalho são as seguintes:
+
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{Modelagem do JCH como sistema de transição de estados}, com um
+        validador que verifica as restrições (a) e (b) a cada jogada, aplicada
+        às topologias $P_n$ e $C_n$ parametrizadas pelo número de vértices.
+
+  \item \textbf{Um resolvedor exato} baseado em Minimax com poda Alfa-Beta,
+        combinado a uma tabela de transposição e a reduções de simetria
+        descritas no Capítulo~\ref{chap:metodologia}. A busca não emprega corte
+        de profundidade nem avaliação heurística, de modo que os valores
+        obtidos são exatos.
+
+  \item \textbf{Os valores exatos de $\chi_{hg}(P_n)$ para $1 \leq n \leq 16$ e
+        de $\chi_{hg}(C_n)$ para $3 \leq n \leq 17$}, apresentados no
+        Capítulo~\ref{chap:resultados}. Até onde a literatura consultada
+        indica, são os primeiros valores exatos reportados para esse parâmetro
+        nessas classes.
+
+  \item \textbf{A constatação de que a dinâmica adversarial altera a ordem de
+        crescimento do parâmetro}, de $\Theta(\sqrt{n})$, no problema estático,
+        para $\Theta(n)$, no jogo --- de modo que a razão
+        $\chi_{hg}/\chi_h$ é ilimitada.
+
+  \item \textbf{A conjectura $\chi_{hg}(C_n) = \lfloor 2n/5 \rfloor + 3$},
+        verificada em quatorze pontos consecutivos, cuja taxa de crescimento
+        supera a do limite inferior conhecido e indica que tal limite não é
+        assintoticamente justo.
+
+  \item \textbf{A avaliação empírica isolada das técnicas de busca empregadas},
+        incluindo três resultados negativos: a ordenação heurística de jogadas,
+        a heurística \textit{killer move} e a paralelização por decomposição de
+        subárvores degradam o desempenho neste problema.
+\end{enumerate}
+
+Cabe delimitar o alcance do que se obteve. A faixa de $n$ analisada é imposta
+pelo crescimento exponencial da árvore de busca, e nela o limite inferior da
+Equação~\ref{eq:bounds-path-cycle} ainda é pouco informativo, uma vez que o
+termo $4\lfloor n/12 \rfloor$ só deixa de ser nulo a partir de $n = 12$. Por
+esse motivo, a comparação entre os valores obtidos e os limites teóricos é
+conduzida sobretudo em termos de taxa de crescimento, e não de folga absoluta.
+
+O presente documento está estruturado da seguinte forma. O
+Capítulo~\ref{cap:objetivos} define o objetivo geral e os objetivos específicos
+que norteiam as etapas metodológicas. O Capítulo~\ref{cap:fundamentacao-teorica}
+expõe a base teórica essencial, abrangendo os conceitos de coloração harmônica,
+a dinâmica do jogo adversarial e os fundamentos do algoritmo Minimax. O
+Capítulo~\ref{cap:trabalhos-relacionados} revisa o estado da arte e a literatura
+correlata, contrastando as abordagens analíticas existentes com a abordagem
+algorítmica aqui adotada. O Capítulo~\ref{chap:metodologia} detalha a modelagem
+do ambiente de jogo, o resolvedor exato, as reduções de simetria que viabilizam
+a busca e o protocolo experimental. O Capítulo~\ref{chap:resultados} apresenta
+os valores obtidos, a comparação com o problema estático e com os limites
+teóricos, as conjecturas formuladas e as métricas de desempenho. Por fim, o
+Capítulo~\ref{chap:conclusoes-e-trabalhos-futuros} sintetiza as contribuições,
+discute as limitações do estudo e aponta direções para trabalhos futuros.

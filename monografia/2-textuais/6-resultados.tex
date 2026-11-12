@@ -1,0 +1,443 @@
+\chapter{Resultados}\label{chap:resultados}
+
+Este capítulo apresenta os valores exatos de $\chi_{hg}(P_n)$ e $\chi_{hg}(C_n)$
+obtidos pela busca adversarial descrita no Capítulo~\ref{chap:metodologia},
+compara-os com o número cromático harmônico estático e com os limites teóricos
+da Equação~\ref{eq:bounds-fund}, e discute o comportamento assintótico do
+parâmetro. Encerra com as métricas de desempenho computacional e com a
+avaliação individual de cada técnica de redução empregada.
+
+% ----------------------------------------------------------------
+\section{Ambiente Experimental e Protocolo}\label{sec:ambiente}
+% ----------------------------------------------------------------
+
+Todos os experimentos foram executados com a implementação em Python descrita
+no Capítulo~\ref{chap:metodologia}, utilizando a biblioteca \textit{NetworkX}
+para a representação dos grafos. A busca é exaustiva: não há limite de
+profundidade nem função de avaliação heurística, de modo que os valores
+reportados são exatos e não estimativas.
+
+Para cada topologia e cada valor de $n$, o procedimento varre $k = 1, 2,
+3, \ldots$ em ordem crescente e interrompe no primeiro valor para o qual Alice
+possui estratégia vencedora. Como $\chi_{hg}(G)$ é, por definição, o menor $k$
+nessas condições e a varredura testa todos os valores inferiores, o primeiro
+acerto é necessariamente o mínimo --- o resultado não depende de o jogo ser
+monótono em $k$, propriedade que não está demonstrada para o JCH.
+
+A corretude da implementação foi verificada por \emph{dupla implementação
+independente}: além do resolvedor otimizado, foi escrito um segundo programa
+derivado diretamente do enunciado das regras, sem memoização, sem redução de
+simetria e sem poda, que reavalia as condições (a) e (b) a cada chamada. Os
+dois concordam em todas as instâncias ao alcance do segundo ($P_1$ a $P_7$ e
+$C_3$ a $C_7$). Verificou-se adicionalmente que ligar ou desligar cada uma das
+técnicas de redução não altera nenhum valor obtido, e que uma partida disputada
+com jogo ótimo e $k = \chi_{hg}$ termina em uma coloração que um validador
+independente confirma ser harmônica.
+
+% ----------------------------------------------------------------
+\section{Valores Exatos de $\chi_{hg}$}\label{sec:valores-exatos}
+% ----------------------------------------------------------------
+
+A Tabela~\ref{tab:valores-chg} apresenta os valores exatos obtidos para
+caminhos e ciclos, acompanhados dos limites inferior e superior da
+Equação~\ref{eq:bounds-fund}. Até onde a literatura consultada indica, são os
+primeiros valores exatos reportados para esse parâmetro nessas classes.
+
+\begin{table}[!ht]
+	\captionsetup{width=16cm}
+	\caption{\label{tab:valores-chg} Valores exatos de $\chi_{hg}(P_n)$ e
+	$\chi_{hg}(C_n)$ e os limites teóricos conhecidos.}
+    \UFCtab{}{
+                \centering
+                \renewcommand{\arraystretch}{1.2}
+                \setlength{\tabcolsep}{5pt}
+                \begin{tabular}{c c c c c}
+                \toprule
+                $n$ & $\chi_{hg}(P_n)$ & $\chi_{hg}(C_n)$ &
+                $4\lfloor n/12 \rfloor + 1$ & $\lceil 2(n+3)/3 \rceil$ \\
+                \midrule
+                 3 & 3 & 3 & 1 &  4 \\
+                 4 & 3 & 4 & 1 &  5 \\
+                 5 & 4 & 5 & 1 &  6 \\
+                 6 & 4 & 5 & 1 &  6 \\
+                 7 & 5 & 5 & 1 &  7 \\
+                 8 & 5 & 6 & 1 &  8 \\
+                 9 & 6 & 6 & 1 &  8 \\
+                10 & 6 & 7 & 1 &  9 \\
+                11 & 7 & 7 & 1 & 10 \\
+                12 & 7 & 7 & 5 & 10 \\
+                13 & 7 & 8 & 5 & 11 \\
+                14 & 8 & 8 & 5 & 12 \\
+                15 & 8 & 9 & 5 & 12 \\
+                16 & 8 & 9 & 5 & 13 \\
+                17 & --- & 9 & 5 & 14 \\
+                \bottomrule
+                \end{tabular}
+	}{
+	\Fonte{elaborada pelo autor.}
+    \Nota{Os valores de $\chi_{hg}(P_1) = 1$ e $\chi_{hg}(P_2) = 2$ foram
+    omitidos da tabela por serem triviais. O ciclo exige $n \geq 3$. O valor
+    $\chi_{hg}(C_{17}) = 9$ foi obtido em execução separada.}
+}
+\end{table}
+
+Todos os valores situam-se no interior do intervalo previsto pela
+Equação~\ref{eq:bounds-fund}, o que constitui a primeira verificação de
+consistência dos resultados.
+
+Três instâncias merecem destaque por permitirem confronto direto com exemplos
+apresentados no Capítulo~\ref{cap:introducao}:
+
+\begin{itemize}[label=\tiny$\bullet$]
+    \item $\chi_{hg}(P_4) = 3$, reproduzindo automaticamente o exemplo
+    ilustrativo da introdução, no qual Bob vence com duas cores e Alice possui
+    estratégia vencedora com três;
+
+    \item $\chi_{hg}(C_6) = 5$, que coincide com o número cromático harmônico
+    estático $\chi_h(C_6) = 5$ discutido na Figura~\ref{fig:exemplo-harmonica};
+
+    \item $\chi_{hg}(C_{10}) = 7$, confirmando computacionalmente que Bob vence
+    em $C_{10}$ com cinco cores --- o desfecho ilustrado na
+    Figura~\ref{fig:jch-c10}. Como $C_{10}$ admite coloração harmônica estática
+    com apenas cinco cores, este caso demonstra que a desigualdade
+    $\chi_h(G) \leq \chi_{hg}(G)$ pode ser estrita.
+\end{itemize}
+
+Observa-se ainda que, a partir de $n = 15$, os ciclos passam a exigir mais
+cores que os caminhos de mesma ordem --- a primeira inversão na série. O
+fenômeno é compatível com a estrutura das duas classes: o ciclo possui uma
+aresta a mais que o caminho e não possui vértices de grau um, de modo que todo
+vértice está submetido a restrições de ambos os lados.
+
+% ----------------------------------------------------------------
+\section{O Custo da Dinâmica Adversarial}\label{sec:custo-jogo}
+% ----------------------------------------------------------------
+
+O Capítulo~\ref{cap:introducao} estabelece a cadeia de desigualdades
+$\chi(G) \leq \chi_h(G) \leq \chi_{hg}(G)$. Para quantificar o último salto ---
+isto é, quanto custa introduzir o adversário --- calculou-se também o número
+cromático harmônico \emph{estático} $\chi_h$ das mesmas instâncias, por busca
+com retrocesso. A Tabela~\ref{tab:custo-jogo} confronta os dois parâmetros.
+
+\begin{table}[!ht]
+	\captionsetup{width=16cm}
+	\caption{\label{tab:custo-jogo} Número cromático harmônico estático
+	$\chi_h$ e do jogo $\chi_{hg}$, com a diferença entre ambos.}
+    \UFCtab{}{
+                \centering
+                \renewcommand{\arraystretch}{1.2}
+                \setlength{\tabcolsep}{5pt}
+                \begin{tabular}{c c c c c c c}
+                \toprule
+                & \multicolumn{3}{c}{\textbf{Caminhos}} &
+                  \multicolumn{3}{c}{\textbf{Ciclos}} \\
+                \cmidrule(lr){2-4} \cmidrule(lr){5-7}
+                $n$ & $\chi_h(P_n)$ & $\chi_{hg}(P_n)$ & dif. &
+                      $\chi_h(C_n)$ & $\chi_{hg}(C_n)$ & dif. \\
+                \midrule
+                 8 & 5 & 5 & 0 & 6 & 6 & 0 \\
+                 9 & 5 & 6 & 1 & 6 & 6 & 0 \\
+                10 & 5 & 6 & 1 & 5 & 7 & 2 \\
+                11 & 5 & 7 & 2 & 6 & 7 & 1 \\
+                12 & 6 & 7 & 1 & 6 & 7 & 1 \\
+                13 & 6 & 7 & 1 & 7 & 8 & 1 \\
+                14 & 6 & 8 & 2 & 7 & 8 & 1 \\
+                15 & 7 & 8 & 1 & 7 & 9 & 2 \\
+                16 & 7 & 8 & 1 & 7 & 9 & 2 \\
+                \bottomrule
+                \end{tabular}
+	}{
+	\Fonte{elaborada pelo autor.}
+}
+\end{table}
+
+No intervalo analisado a diferença é pequena, oscilando entre zero e duas
+cores. Esse quadro, contudo, é enganoso: as duas grandezas possuem
+\emph{ordens de crescimento distintas}, e a diferença observada é apenas o
+início de uma separação que não é limitada.
+
+O argumento é direto. Em uma coloração harmônica, cada aresta deve ser
+identificada por um par de cores distinto; um grafo com $m$ arestas exige,
+portanto, $\binom{k}{2} \geq m$, o que impõe $k = \Omega(\sqrt{m})$. Como
+caminhos e ciclos possuem $m = \Theta(n)$ arestas, e como
+\citeonline{georges1995} estabelece que esse limite de contagem é atingível a
+menos de correções constantes nessas classes, tem-se
+$\chi_h(P_n), \chi_h(C_n) = \Theta(\sqrt{n})$.
+
+Já para o parâmetro do jogo, a Equação~\ref{eq:bounds-fund} fornece
+$4\lfloor n/12 \rfloor + 1 \leq \chi_{hg} \leq 2(n+3)/3$, isto é,
+$\chi_{hg}(P_n), \chi_{hg}(C_n) = \Theta(n)$. Conclui-se que
+
+\begin{equation}
+  \frac{\chi_{hg}(G)}{\chi_h(G)} \;=\; \Theta\!\left(\sqrt{n}\right)
+  \xrightarrow[n \to \infty]{} \infty .
+  \label{eq:separacao}
+\end{equation}
+
+A introdução do adversário, portanto, não acrescenta um número constante de
+cores ao problema estático: ela \textbf{altera a ordem de grandeza do
+parâmetro}, de $\Theta(\sqrt{n})$ para $\Theta(n)$. A diferença de uma ou duas
+cores observada na Tabela~\ref{tab:custo-jogo} reflete apenas o regime de $n$
+pequeno acessível à busca exaustiva; extrapolando as duas tendências, a
+separação prevista é de cerca de 28 cores em $n = 100$ e de mais de 170 cores
+em $n = 500$.
+
+Vale registrar um subproduto do cálculo de $\chi_h$. Em $P_{15}$ e $P_{16}$ o
+limite de contagem admitiria seis cores, mas o valor exato é sete. A razão
+possui demonstração breve: com seis cores existem exatamente
+$\binom{6}{2} = 15$ pares disponíveis e $P_{16}$ possui 15 arestas, de modo que
+\emph{toda} aresta de $K_6$ precisaria ser percorrida exatamente uma vez --- um
+caminho euleriano em $K_6$. Como os seis vértices de $K_6$ têm grau cinco, há
+seis vértices de grau ímpar, enquanto um caminho euleriano admite no máximo
+dois. Logo a coloração é impossível. O limite de contagem é, portanto,
+necessário mas não suficiente. Observa-se ainda que $\chi_h(C_n)$ não é
+monótono em $n$: $\chi_h(C_9) = 6$ enquanto $\chi_h(C_{10}) = 5$, pois $C_{10}$
+admite exatamente um circuito euleriano em $K_5$, ao passo que $C_9$ exigiria um
+circuito de nove arestas, impossível por paridade.
+
+% ----------------------------------------------------------------
+\section{Comparação com os Limites Teóricos}\label{sec:comparacao-limites}
+% ----------------------------------------------------------------
+
+Embora todos os valores obtidos respeitem a Equação~\ref{eq:bounds-fund}, o
+intervalo por ela delimitado é largo no regime estudado. Em $n = 16$, por
+exemplo, a teoria garante apenas $5 \leq \chi_{hg} \leq 13$, enquanto os
+valores medidos são $8$ e $9$. O limite inferior, em particular, permanece
+trivial ($=1$) até $n = 11$, pois o termo $4\lfloor n/12 \rfloor$ só se torna
+não nulo a partir de $n = 12$.
+
+Mais relevante que a folga absoluta é a comparação das \emph{taxas de
+crescimento}. O limite inferior de \citeonline{sales2024} cresce quatro cores a
+cada doze vértices, ou seja, com inclinação $1/3$. Os valores medidos para
+ciclos, como se verá na Seção~\ref{sec:conjecturas}, crescem duas cores a cada
+cinco vértices --- inclinação $2/5 = 0{,}4$. O limite superior, por sua vez,
+cresce com inclinação $2/3$.
+
+Conclui-se que o limite inferior conhecido \textbf{não é assintoticamente
+justo} para a classe dos ciclos: o valor verdadeiro cresce mais rapidamente que
+ele, e a folga entre ambos aumenta com $n$. Estreitar esse limite constitui,
+portanto, uma questão em aberto que os dados aqui apresentados justificam.
+
+% ----------------------------------------------------------------
+\section{Conjecturas}\label{sec:conjecturas}
+% ----------------------------------------------------------------
+
+\subsection{Ciclos}
+
+Os valores obtidos para ciclos organizam-se em grupos de valor constante cujos
+tamanhos alternam entre três e dois:
+
+\begin{center}
+\begin{tabular}{c c c c c}
+$[5\text{--}7] \to 5$ & $[8\text{--}9] \to 6$ & $[10\text{--}12] \to 7$ &
+$[13\text{--}14] \to 8$ & $[15\text{--}17] \to 9$ \\
+\small 3 valores & \small 2 valores & \small 3 valores &
+\small 2 valores & \small 3 valores \\
+\end{tabular}
+\end{center}
+
+Esse padrão corresponde a um acréscimo de duas cores a cada cinco vértices e é
+descrito em forma fechada por
+
+\begin{equation}
+  \chi_{hg}(C_n) \;=\; \left\lfloor \frac{2n}{5} \right\rfloor + 3 ,
+  \qquad 4 \leq n \leq 17 .
+  \label{eq:conjectura-ciclos}
+\end{equation}
+
+A expressão reproduz os quatorze valores consecutivos obtidos, falhando apenas
+em $n = 3$. Cabe destacar que três desses pontos ($n = 15, 16, 17$) foram
+calculados \emph{após} a formulação da conjectura, constituindo verificação
+genuína e não ajuste a posteriori.
+
+\subsection{Caminhos}
+
+Para caminhos, o agrupamento observado é
+
+\begin{center}
+\begin{tabular}{c c c c c c}
+$[3\text{--}4] \to 3$ & $[5\text{--}6] \to 4$ & $[7\text{--}8] \to 5$ &
+$[9\text{--}10] \to 6$ & $[11\text{--}13] \to 7$ & $[14\text{--}16] \to 8$ \\
+\small 2 & \small 2 & \small 2 & \small 2 & \small 3 & \small 3 \\
+\end{tabular}
+\end{center}
+
+o que sugere
+
+\begin{equation}
+  \chi_{hg}(P_n) \;=\; \left\lfloor \frac{n+10}{3} \right\rfloor ,
+  \qquad 9 \leq n \leq 16 .
+  \label{eq:conjectura-caminhos}
+\end{equation}
+
+Esta conjectura, entretanto, deve ser tomada com reserva substancialmente
+maior que a anterior, e a razão é metodológica. Uma primeira conjectura para
+ciclos, formulada quando se dispunha dos valores até $n = 14$, propunha
+$\chi_{hg}(C_n) = \lfloor (n+11)/3 \rfloor$ e ajustava seis pontos
+consecutivos. Ela foi \textbf{refutada pelo primeiro ponto novo calculado}:
+previa $\chi_{hg}(C_{15}) = 8$, e o valor obtido foi $9$. O erro consistiu em
+interpretar a sequência $7, 7, 7, 8, 8$ como grupos uniformes de três, quando a
+estrutura real alternava entre três e dois.
+
+Os caminhos apresentam exatamente a mesma ambiguidade: os dois últimos grupos
+observados têm tamanho três, mas nada nos dados exclui que o próximo tenha
+tamanho dois --- ou que o grupo $[14\text{--}16]$ seja, na verdade,
+$[14\text{--}17]$. O cálculo de $\chi_{hg}(P_{17})$ decide a questão: a
+Equação~\ref{eq:conjectura-caminhos} prevê o valor $9$.
+
+% ----------------------------------------------------------------
+\section{Desempenho Computacional}\label{sec:desempenho}
+% ----------------------------------------------------------------
+
+A Tabela~\ref{tab:desempenho} apresenta as métricas de desempenho coletadas,
+conforme previsto na Seção~\ref{sec:experimentos-metodologia}. Os valores de
+nós expandidos, podas e acertos de memória são acumulados sobre todos os
+valores de $k$ testados na varredura, e não apenas sobre o valor vencedor.
+
+\begin{table}[!ht]
+	\captionsetup{width=16cm}
+	\caption{\label{tab:desempenho} Métricas de desempenho da busca
+	adversarial.}
+    \UFCtab{}{
+                \centering
+                \renewcommand{\arraystretch}{1.2}
+                \setlength{\tabcolsep}{5pt}
+                \begin{tabular}{l r r r r}
+                \toprule
+                \textbf{Instância} & \textbf{Nós expandidos} &
+                \textbf{Podas} & \textbf{Acertos de memória} &
+                \textbf{Tempo (s)} \\
+                \midrule
+                $P_{12}$ &     452.197 &    119.722 &     222.603 &     1,9 \\
+                $P_{13}$ &   2.200.305 &    588.793 &   1.176.314 &    10,0 \\
+                $P_{14}$ &  19.678.844 &  4.755.757 &  11.676.332 &    81,4 \\
+                $P_{15}$ & 142.126.063 & 31.754.537 &  92.863.074 &   730,6 \\
+                $P_{16}$ & 272.458.467 & 64.874.839 & 156.726.965 & 1.149,9 \\
+                \midrule
+                $C_{12}$ &      62.734 &     14.811 &      38.416 &     1,8 \\
+                $C_{13}$ &     382.977 &     86.373 &     248.152 &    13,9 \\
+                $C_{14}$ &   2.114.108 &    423.532 &   1.449.027 &    76,0 \\
+                $C_{15}$ &   7.370.023 &  1.694.134 &   4.656.043 &   307,9 \\
+                $C_{16}$ &  37.539.622 &  7.791.911 &  24.640.539 & 1.912,0 \\
+                \bottomrule
+                \end{tabular}
+	}{
+	\Fonte{elaborada pelo autor.}
+    \Nota{Execução sequencial em um único núcleo.}
+}
+\end{table}
+
+Três observações se destacam.
+
+\textbf{A tabela de transposição resolve a maior parte do trabalho.} Em
+$P_{16}$, 156,7 milhões dos 272,5 milhões de nós visitados --- isto é, $57\%$
+--- são resolvidos por consulta a estados previamente calculados. Sem essa
+estrutura a busca não ultrapassa instâncias triviais.
+
+\textbf{O custo não cresce de maneira uniforme.} A razão entre instâncias
+consecutivas varia conforme a posição de $n$ dentro de um grupo de valor
+constante de $\chi_{hg}$: o primeiro valor de um grupo novo custa cerca de nove
+vezes o anterior, o segundo cerca de sete vezes, e o terceiro apenas o dobro.
+Isso decorre da estrutura da varredura, cujo custo concentra-se nos dois
+últimos valores de $k$ testados --- em $P_{13}$, por exemplo, $k = 1$ a $5$
+somam $1{,}1$ s dos $10{,}0$ s totais, enquanto $k = 6$ e $k = 7$ respondem por
+$95\%$ do tempo.
+
+\textbf{O recurso limitante é a memória, não o tempo.} O consumo por nó
+expandido mostrou-se notavelmente estável em caminhos (cerca de 22 bytes),
+permitindo projeção confiável: $P_{17}$ demanda aproximadamente 48~GB e
+$P_{18}$ cerca de 340~GB. Os ciclos consomem substancialmente menos memória que
+os caminhos de mesma ordem --- $C_{16}$ utiliza 678~MB contra 5.823~MB de
+$P_{16}$ --- em razão da canonização pelo grupo diedral, discutida a seguir.
+
+% ----------------------------------------------------------------
+\section{Avaliação das Técnicas de Redução}\label{sec:avaliacao-tecnicas}
+% ----------------------------------------------------------------
+
+Cada técnica descrita na Seção~\ref{sec:reducoes} foi avaliada isoladamente,
+com as demais mantidas ativas. A Tabela~\ref{tab:tecnicas} resume os efeitos
+medidos.
+
+\begin{table}[!ht]
+	\captionsetup{width=16cm}
+	\caption{\label{tab:tecnicas} Efeito medido de cada técnica de redução.}
+    \UFCtab{}{
+                \centering
+                \renewcommand{\arraystretch}{1.3}
+                \setlength{\tabcolsep}{5pt}
+                \begin{tabular}{p{4.2cm} p{3.0cm} p{7.6cm}}
+                \toprule
+                \textbf{Técnica} & \textbf{Instância} &
+                \textbf{Efeito medido} \\
+                \midrule
+                Simetria de cores & todas &
+                Essencial. Reduz o fator de ramificação inicial de $k$ para~1. \\
+
+                Tabela de transposição & $P_{16}$ &
+                Resolve $57\%$ dos nós por consulta. \\
+
+                Normalização de cores & $P_{12}$ &
+                445.239 nós contra 574.613 sem ela ($-23\%$). \\
+
+                Poda da primeira jogada & $P_{14}$ &
+                19,7~M nós e 138~s contra 29,3~M e 206~s ($-33\%$). \\
+
+                Canonização por automorfismo & $C_{15}$ &
+                \textbf{Troca, não ganho}: 416~s e 85~MB com ela, contra 164~s
+                e 375~MB sem ela. \\
+
+                Ordenação heurística de jogadas & $P_{13}$ &
+                \textbf{Prejudicial}. Desativada por padrão. \\
+
+                Heurística \textit{killer move} & $P_{13}$ &
+                \textbf{Prejudicial}: 14,8~s contra 12,2~s sem ela. \\
+
+                Paralelização por subárvore & $P_{13}$ &
+                \textbf{Prejudicial}: $0{,}62\times$ a $0{,}35\times$ do
+                desempenho sequencial. \\
+                \bottomrule
+                \end{tabular}
+	}{
+	\Fonte{elaborada pelo autor.}
+}
+\end{table}
+
+Os três últimos resultados são negativos e merecem discussão, por
+contrariarem expectativas usuais em busca adversarial.
+
+\textbf{Canonização por automorfismo.} Reconhecer que estados relacionados por
+um automorfismo do grafo possuem o mesmo valor permite colapsá-los em um único
+registro de memória. Isso exige, porém, testar $|\mathrm{Aut}(G)|$ permutações
+a cada nó visitado. Em $C_{15}$ a técnica reduz o número de nós de 29,2~M para
+7,4~M, mas \emph{aumenta} o tempo de 164~s para 416~s. Trata-se, portanto, de
+uma troca entre memória e tempo, e não de uma otimização: a escolha adequada
+depende de qual dos dois recursos é escasso. Em caminhos, onde
+$|\mathrm{Aut}(P_n)| = 2$, a técnica perde nas duas dimensões.
+
+\textbf{Ordenação de jogadas e \textit{killer move}.} Ambas são técnicas
+clássicas para antecipar cortes na poda Alfa-Beta. Nas instâncias testadas, as
+duas degradaram o desempenho. A explicação é que a tabela de transposição já
+captura as transposições de forma muito eficiente, e reordenar as jogadas
+altera a ordem em que a memória é preenchida, reduzindo a taxa de acertos mais
+do que se ganha em cortes antecipados.
+
+\textbf{Paralelização.} A decomposição natural do problema consiste em atribuir
+cada primeira jogada de Alice a um processo distinto, já que Alice vence se
+alguma delas levar à vitória. Implementada e verificada --- os resultados
+coincidem com os da versão sequencial em dezoito instâncias --- a estratégia
+mostrou-se contraproducente: em $P_{13}$ com quatro processos, o número de nós
+sobe de 2,2~M para 3,3~M e o tempo de 12,8~s para 45,9~s.
+
+A causa é que cada processo mantém a própria tabela de transposição, sem acesso
+à dos demais. Subárvores originadas de primeiras jogadas distintas convergem
+frequentemente para os mesmos estados, pois ordens diferentes de jogadas
+produzem a mesma coloração parcial; na execução sequencial esse trabalho é
+compartilhado, e a separação em processos o duplica. O consumo total de memória
+cresce por um fator próximo ao número de processos --- precisamente o recurso
+que limita o alcance da análise.
+
+Conclui-se que, neste problema, \emph{o paralelismo por decomposição de
+subárvores compete com a memoização, e a memoização prevalece}. Uma
+paralelização efetiva exigiria memória compartilhada entre as unidades de
+execução, o que em Python demandaria o interpretador sem trava global de
+interpretador ou a reescrita do núcleo em linguagem compilada.
