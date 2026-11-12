@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Saidas de execucao
+*.png
+!figuras/*.png
+
+# Sistema
+.DS_Store
+Thumbs.db

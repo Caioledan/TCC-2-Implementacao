@@ -1,189 +1,233 @@
-# Jogo de Coloração Harmônica em Caminhos e Ciclos
+# Jogo de Coloração Harmônica em caminhos e ciclos
 
-Código do TCC de Caio Lemos Dantas (UFC Russas). O objetivo, conforme o
-documento de qualificação, é determinar **empiricamente os valores exatos de
-χ_hg(P_n) e χ_hg(C_n)** — o menor número de cores k para o qual Alice tem
-estratégia vencedora no Jogo de Coloração Harmônica — usando busca adversarial
-Minimax com poda Alfa-Beta.
+Resolvedor exato para o Jogo de Coloração Harmônica (JCH), implementado para o
+Trabalho de Conclusão de Curso de Caio Lemos Dantas — Ciência da Computação,
+UFC Campus Russas.
+
+**O problema.** Alice e Bob alternam turnos colorindo vértices de um grafo.
+Cada jogada precisa manter a coloração *harmônica*: nenhum vértice a distância
+≤ 2 pode repetir a cor, e nenhum par de cores pode aparecer em duas arestas.
+Alice vence se o grafo for inteiramente colorido; Bob vence se algum vértice
+travar. O **número cromático harmônico do jogo** `χ_hg(G)` é o menor número de
+cores para o qual Alice tem estratégia vencedora.
+
+Os valores exatos de `χ_hg(P_n)` e `χ_hg(C_n)` eram desconhecidos — Sales *et
+al.* (2024) estabeleceram apenas cotas. Este programa os determina por busca
+adversarial exaustiva.
+
+---
+
+## Resultados
+
+| n | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **χ_hg(P_n)** | 3 | 3 | 4 | 4 | 5 | 5 | 6 | 6 | 7 | 7 | 7 | 8 | 8 | 8 | — |
+| **χ_hg(C_n)** | 3 | 4 | 5 | 5 | 5 | 6 | 6 | 7 | 7 | 7 | 8 | 8 | 9 | 9 | 9 |
+
+Além de `χ_hg(P_1) = 1` e `χ_hg(P_2) = 2`. Todos os valores caem dentro das
+cotas conhecidas `4⌊n/12⌋+1 ≤ χ_hg ≤ 2(n+3)/3`.
+
+### O que os dados mostram
+
+**O adversário muda a ordem de grandeza do problema.** Calculando também o
+número cromático harmônico *estático* `χ_h` das mesmas instâncias, obtém-se:
+
+| | cresce como | n=16 | n=100 (extrapolado) |
+|---|---|---|---|
+| `χ_h` (sem jogo) | Θ(√n) | 7 | ~15 |
+| `χ_hg` (com jogo) | Θ(n) | 9 | ~43 |
+
+A razão `χ_hg/χ_h` é ilimitada. Isso não é conjectura: decorre do limite de
+contagem que rege `χ_h` (cada aresta exige um par distinto, logo `k = Ω(√n)`)
+combinado às cotas já demonstradas para `χ_hg`.
+
+**Os ciclos seguem um padrão fechado.** `χ_hg(C_n) = ⌊2n/5⌋ + 3` vale em
+quatorze pontos consecutivos (n = 4 a 17). A inclinação 2/5 daí decorrente
+supera a inclinação 1/3 da cota inferior conhecida, indicando que essa cota não
+é assintoticamente justa.
+
+Para caminhos, `χ_hg(P_n) = ⌊(n+10)/3⌋` ajusta n = 9 a 16, com confiança menor:
+uma conjectura anterior para ciclos, que ajustava seis pontos, foi refutada
+pelo primeiro ponto novo calculado.
+
+---
 
 ## Instalação
+
+Requer Python 3.10+.
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Uso rápido
+Duas dependências: `networkx` e `matplotlib`.
 
-Calcular χ_hg para caminhos e ciclos de 3 a 12 vértices:
+## Uso
+
+Calcular `χ_hg` para caminhos e ciclos até 12 vértices:
 
 ```bash
 python experimentos.py --topologia ambas --n 3 12
 ```
 
-Gravar a bateria em CSV, parando quando uma instância passar de 5 minutos:
+Gravar em CSV (escrito a cada instância, para sobreviver a interrupções):
 
 ```bash
-python experimentos.py --topologia ciclo --n 3 15 --csv resultados.csv --tempo-limite 300
+python experimentos.py --topologia ciclo --n 3 16 --csv resultados.csv
 ```
 
-Ver a busca k a k em uma instância só:
+Ver a busca valor a valor de `k`:
 
 ```bash
 python experimentos.py --topologia ciclo --n 10 --detalhado
 ```
 
-Jogar contra a IA (você de Bob, Alice jogando ótimo, em C_10 com 5 cores — o
-exemplo da Figura 2 do documento):
-
-```bash
-python jogar.py --topologia ciclo --n 10 --k 5 --jogador Bob
-```
-
-Rodar a suíte de corretude:
+Verificar a corretude:
 
 ```bash
 python testes.py
 ```
 
+Jogar contra a IA, em tabuleiro clicável:
+
+```bash
+python jogar.py --topologia ciclo --n 10 --k 5 --jogador Bob --grafico
+```
+
+Clique num vértice e depois numa cor; a paleta destaca em verde as cores
+legais. Com `--jogador nenhum` a IA joga contra si mesma, avançando no espaço.
+
+### Opções principais
+
+| Opção | Efeito |
+|---|---|
+| `--topologia` | `caminho`, `ciclo` ou `ambas` |
+| `--n N_MIN N_MAX` | intervalo de vértices; um valor só = instância única |
+| `--k K` | testa apenas esse `k`, em vez de procurar o `χ_hg` |
+| `--csv ARQUIVO` | grava a tabela de resultados |
+| `--simetria` | `auto`, `sim`, `nao` — veja *Canonização*, abaixo |
+| `--margem-memo M` | reduz o consumo de memória ao custo de tempo |
+
+O motor aceita **qualquer grafo** do NetworkX, não apenas caminhos e ciclos:
+
+```python
+import networkx as nx, jch
+print(jch.alice_vence(nx.star_graph(5), k=6))
+```
+
+---
+
 ## Estrutura
 
 | Arquivo | Papel |
-| --- | --- |
-| `jch.py` | Núcleo: topologias P_n/C_n, estado do jogo, validador harmônico, Minimax com poda Alfa-Beta, cálculo de χ_hg, visualização |
-| `experimentos.py` | Baterias de teste variando n, com métricas e saída em CSV (Seção 5.4) |
+|---|---|
+| `jch.py` | Motor: topologias, estado do jogo, validador harmônico, Minimax com poda Alfa-Beta, cálculo de `χ_hg` |
+| `experimentos.py` | Baterias de teste variando `n`, com métricas e saída em CSV |
+| `testes.py` | Suíte de corretude |
 | `jogar.py` | Partida interativa humano × IA |
-| `testes.py` | Corretude: motor otimizado cruzado com uma implementação de referência por força bruta |
-| `legado_guloso/` | Os três arquivos originais, corrigidos — **outro jogo**, veja abaixo |
+| `tabuleiro.py` | Tabuleiro clicável (usado por `jogar.py --grafico`) |
+| `conferir_paralelismo.py` | Mede o efeito da execução em múltiplos processos |
+| `legado_guloso/` | Código de um projeto anterior — **outro jogo**, veja abaixo |
 
-## O que estava errado no código original
+[`DOCUMENTACAO.md`](DOCUMENTACAO.md) traz a referência completa: como o motor
+funciona por dentro, todas as opções, e a avaliação individual de cada técnica.
 
-Os três arquivos que existiam (`jogo.py`, `minimax.py`, `reducao.py`) são
-trechos colados de listagens LaTeX — ainda havia marcadores como
-`|\label{lst:reducao:2}|` no meio do código. Eles implementam o **jogo de
-coloração gulosa** sobre o grafo da redução a partir de fórmulas POS-CNF (a
-construção das provas de PSPACE-completude), e **não** o Jogo de Coloração
-Harmônica do TCC. Foram movidos para `legado_guloso/` e corrigidos; cada
-correção está marcada com `[corrigido]` no código.
+---
 
-Os defeitos que impediam a execução:
+## Como funciona
 
-1. **`minimax.py` — a recursão nunca disparava.** `minimax(...)` devolve uma
-   tupla de 4 elementos, mas era comparada com `minimax(...) == True`. Em
-   Python `tupla == True` é sempre `False`, então nenhum dos dois ramos
-   recursivos executava e a função sempre caía no valor de fallback. Esse era
-   o bug central: o algoritmo não fazia busca nenhuma.
-2. **`reducao.py` — função inexistente.** `reducao()` chamava
-   `criar_vertices_variavel(formula, G)`, que nunca era definida: o corpo
-   dela estava solto no nível do módulo, sem `def`, e rodava na importação com
-   `formula` e `G` indefinidos (`NameError`).
-3. **`reducao.py` — nome trocado.** Chamava `criar_ciclo_clausula` (singular);
-   a função se chama `criar_ciclos_clausula`.
-4. **Imports ausentes em toda parte.** `nx`, `colors`, `jogadas`, `minimax`,
-   `colorir_vertice`, `grafo_colorido`, `vertice_nao_colorivel` e
-   `pegar_vertices_nao_coloridos` eram usados sem importação.
-5. **`mostrar_grafo` não existia** em lugar nenhum, embora `jogo.py` a
-   chamasse a cada turno.
-6. **Paleta de 4 cores.** `pegar_menor_cor` incrementava sem limite e estourava
-   `KeyError` em `colors[5]`.
-7. **`grafo_colorido`** testava `colors[qtd_cores + 1]`, o que também dava
-   `KeyError` e só detectava estouro de exatamente uma cor acima do orçamento.
-8. **`vertice_nao_colorivel`** testava vértices já coloridos e usava
-   `len(cores) >= k`, que dá falso positivo quando algum vizinho tem cor acima
-   de k.
-9. **`jogadas[input(...)]`** quebrava com `KeyError` a qualquer erro de
-   digitação.
-10. **Explosão combinatória.** Sem memoização a árvore tem ordem n!; nem a
-    instância de 9 vértices terminava. A instância original de 27 vértices
-    continua fora de alcance e está marcada como tal.
+A busca é **exaustiva**: não há corte de profundidade nem função de avaliação
+heurística, de modo que os valores são exatos. Quatro reduções, todas
+preservando o valor do jogo, tornam isso viável:
 
-## O jogo implementado (`jch.py`)
+**Término antecipado.** As restrições do jogo são monótonas — colorir um
+vértice apenas remove opções dos demais. Assim que um vértice fica sem cor
+legal, nunca mais será colorível e a partida já está decidida para Bob. Não é
+preciso jogar até o fim.
 
-Regras, conforme o Capítulo 1 do documento. Ao colorir v com a cor c:
+**Simetria de cores.** Duas cores ainda não usadas em lugar nenhum são
+indistinguíveis. Basta considerar as cores já usadas mais *uma* cor nova, o que
+reduz o fator de ramificação inicial de `k` para 1.
 
-- **(a)** nenhum vértice a distância ≤ 2 de v pode já ter a cor c;
-- **(b)** nenhuma aresta já colorida pode ter o mesmo par de cores que alguma
-  das novas arestas incidentes a v.
+**Tabela de transposição.** Ordens distintas de jogadas convergem para o mesmo
+estado. Em `P_16`, 57% dos nós são resolvidos por consulta à memória.
 
-Alice vence se todos os vértices forem coloridos; caso contrário Bob vence.
+**Poda da primeira jogada.** Com o tabuleiro vazio, jogar em `v` ou na imagem
+de `v` por um automorfismo leva a posições isomorfas — basta um representante
+por órbita. Em `P_n`, metade dos vértices; em `C_n`, um só.
 
-Três decisões de modelagem que valem menção na monografia:
+### Canonização por automorfismo: uma troca, não um ganho
 
-- **Término antecipado.** As restrições são monótonas: colorir um vértice só
-  remove opções dos demais. Assim que um vértice não colorido fica sem
-  nenhuma cor legal, ele nunca mais será colorível e a partida já está
-  decidida para Bob — não é preciso jogar até o fim.
-- **Simetria de cores.** Duas cores ainda não usadas em lugar nenhum são
-  indistinguíveis. Basta considerar as cores já usadas mais *uma* cor nova, o
-  que corta o fator de ramificação de k para (cores usadas + 1). Na interface
-  com uma pessoa (`jogar.py`) essa restrição é desligada, porque quem joga
-  quer poder escolher qualquer cor.
-- **Simetria do grafo.** Estados relacionados por um automorfismo (reflexão em
-  P_n, grupo diedral em C_n) têm o mesmo valor. Canonizar o estado antes de
-  consultar a memória corta ~10× os nós em ciclos. Em caminhos o grupo tem só
-  2 elementos e o custo da canonização não se paga — por isso o padrão `auto`
-  liga em ciclos e desliga em caminhos.
+Canonizar *todo* estado pelos automorfismos do grafo colapsa mais estados, mas
+exige testar `|Aut(G)|` permutações por nó. Medido em `C_15`:
 
-Sobre a poda Alfa-Beta: como o valor do jogo é booleano e a janela inicial
-(False, True) é total, a janela nunca se estreita antes do corte. Os valores
-devolvidos são sempre exatos, o que torna seguro memoizá-los. **Isso muda** ao
+| | tempo | memória |
+|---|---|---|
+| com canonização | 416 s | 85 MB |
+| sem | **164 s** | 375 MB |
+
+O padrão `auto` escolhe a opção que gasta menos memória — estourar RAM mata o
+processo, enquanto lento só demora. Com RAM sobrando e tempo apertado, use
+`--simetria nao`.
+
+### Sobre a poda Alfa-Beta
+
+Como o valor do jogo é booleano e a janela inicial `(False, True)` é total, a
+janela nunca se estreita antes do corte: os valores devolvidos são sempre
+exatos e podem ser memoizados com segurança. Isso deixaria de valer ao
 introduzir limite de profundidade com heurística de valores reais — aí a
-memória precisará guardar limitantes (EXATO / LIMITE_INF / LIMITE_SUP) e a
-profundidade como parte da chave. O comentário está no código.
+memória precisaria guardar limitantes e a profundidade na chave.
+
+---
 
 ## Corretude
 
 `testes.py` cruza o motor otimizado com uma segunda implementação, escrita
-direto do enunciado das regras e sem nenhuma otimização. Os dois concordam em
-todas as instâncias testadas (P_1 a P_7, C_3 a C_7). Além disso:
+direto do enunciado das regras, sem memoização, simetria ou poda. As duas
+concordam em todas as instâncias ao alcance da segunda (`P_1`–`P_7`,
+`C_3`–`C_7`).
 
-- ligar/desligar memoização, simetria e ordenação não muda nenhum resultado;
-- uma partida com jogo ótimo dos dois lados e k = χ_hg termina numa coloração
-  que um validador independente confirma ser harmônica;
-- a hipótese de monotonicidade em k (Alice vencer com k implicar vencer com
-  k+1) é verificada empiricamente — ela **não** está provada para o JCH, e a
-  busca por "o menor k" depende dela.
+Complementarmente: ligar ou desligar cada técnica de redução, em todas as
+combinações, não altera nenhum resultado; uma partida com jogo ótimo e
+`k = χ_hg` termina em coloração que um validador independente aprova; e o
+validador acerta os casos construídos manualmente no documento do TCC.
 
-## Resultados obtidos
+---
 
-Reproduza com `python experimentos.py --topologia ambas --n 1 14 --csv resultados.csv`.
-Busca exaustiva, sem corte de profundidade — os valores abaixo são **exatos**
-(condicionados à monotonicidade em k, discutida acima).
+## Limitações
 
-| n | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **χ_hg(P_n)** | 1 | 2 | 3 | 3 | 4 | 4 | 5 | 5 | 6 | 6 | 7 | 7 | 7 | 8 |
-| **χ_hg(C_n)** | — | — | 3 | 4 | 5 | 5 | 5 | 6 | 6 | 7 | 7 | 7 | 8 | 8 |
+O recurso limitante é **memória**, não tempo. O consumo é de cerca de 22 bytes
+por nó expandido, o que projeta ~48 GB para `P_17` e ~340 GB para `P_18`.
 
-Tempo na máquina de desenvolvimento: P_14 em 146 s (29,3 M nós), C_14 em 91 s
-(2,1 M nós). `resultados.csv` traz nós expandidos, podas, acertos de memória e
-tempo por instância.
+Três técnicas usuais de busca adversarial foram implementadas, medidas e
+**descartadas** por degradarem o desempenho: ordenação heurística de jogadas,
+heurística *killer move* e paralelização por decomposição de subárvores. Em
+todos os casos a causa é a mesma — a tabela de transposição já captura as
+transposições de forma eficiente, e qualquer técnica que altere a ordem de
+visitação ou fragmente a memória reduz a taxa de acertos mais do que compensa.
+Os números estão em `DOCUMENTACAO.md`.
 
-Duas conferências contra o documento de qualificação:
+---
 
-- **χ_hg(C_6) = 5**, coincidindo com o χ_h(C_6) = 5 discutido na Figura 1.
-- **χ_hg(C_10) = 7 > 5**, ou seja, com k = 5 Bob de fato vence em C_10 — é
-  exatamente o desfecho da Figura 2. Como o documento observa que C_10 admite
-  coloração harmônica estática com 5 cores, isso confirma empiricamente
-  χ_h(C_10) < χ_hg(C_10).
+## A pasta `legado_guloso/`
 
-Uma observação para investigar no TCC II: em caminhos os valores seguem
-⌈n/2⌉ + 1 de n = 2 até n = 12, mas **quebram em n = 13** (7, e não 8). Vale
-confirmar se o padrão se restabelece em n = 15, 16.
+Contém três arquivos de um projeto anterior, que implementam **outro jogo**: a
+coloração gulosa sobre o grafo da redução a partir de fórmulas POS-CNF, usada
+nas provas de PSPACE-completude. Não fazem parte dos resultados deste trabalho
+e estão preservados apenas como referência.
 
-## O que falta para o TCC II
+Estavam inexecutáveis — entre outros defeitos, a recursão do Minimax nunca
+disparava, porque o valor de retorno (uma tupla) era comparado com `True`.
+Foram corrigidos; cada correção está marcada com `[corrigido]` no código.
 
-Cobrindo o cronograma da Tabela 2:
+---
 
-- **Item 7 — função heurística.** O gancho existe (`Contexto.ordenar` e
-  `EstadoJCH.liberdade`, que mede o "grau de perigo" de esgotamento descrito
-  na Seção 5.2), mas hoje a ordenação custa mais do que economiza e vem
-  desligada por padrão. Falta o limite de profundidade com avaliação
-  heurística nas folhas — e vale registrar na monografia que uma busca
-  truncada devolve *estimativas*, não os valores exatos que são o objetivo do
-  trabalho; ela serve para conjecturar, não para concluir.
-- **Item 8 — escala.** A busca exaustiva chega a n ≈ 13–14 em minutos. Para ir
-  além, os caminhos naturais são estreitar a janela de busca de k (começar do
-  limite inferior teórico em vez de k = 1), decompor o caminho em blocos
-  independentes, ou reescrever o núcleo com bitboards.
-- **Item 9 — análise.** O CSV já traz as colunas `lim_inf` e `lim_sup` das
-  Equações 4.1/4.2 para a comparação com os limites de Sales et al. (2024).
+## Referência
+
+O jogo e as cotas teóricas vêm de:
+
+> SALES, C. L.; MARTINS, N.; NISSE, N.; SAMPAIO, R. **The Harmonious Coloring
+> Game**. HAL preprint hal-04710512, 2024.
+
+Os capítulos do TCC que descrevem esta implementação encontram-se em
+`monografia/`.
